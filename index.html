@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>書き順れんしゅう</title>
+  <style>
+    :root {
+      --bg: #fff8ef;
+      --card: #ffffff;
+      --main: #ff8fab;
+      --main-dark: #e9678a;
+      --sub: #ffd6e0;
+      --blue: #7cc7ff;
+      --green: #97d8a6;
+      --yellow: #ffd166;
+      --text: #3b3b3b;
+      --muted: #777;
+      --line: #eadfd2;
+      --guide: #d6cfc6;
+      --stroke: #ff355e;
+      --practice: #333;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      background: radial-gradient(circle at top left, #fff1f6 0, transparent 32%),
+                  radial-gradient(circle at top right, #ecf8ff 0, transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .app { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: clamp(24px, 4vw, 40px); margin: 0; letter-spacing: 0.04em; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+
+    .badge {
+      background: var(--card);
+      border: 2px solid var(--sub);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 700;
+      color: var(--main-dark);
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(255, 143, 171, 0.18);
+    }
+
+    .kanji-picker {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(64px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kanji-btn {
+      border: 0;
+      border-radius: 22px;
+      background: var(--card);
+      min-height: 76px;
+      font-size: 38px;
+      font-weight: 800;
+      color: var(--text);
+      box-shadow: 0 6px 0 #f0d6dc, 0 10px 20px rgba(0,0,0,0.06);
+      cursor: pointer;
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    }
+
+    .kanji-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #f0d6dc, 0 5px 10px rgba(0,0,0,0.05);
+    }
+
+    .kanji-btn.active {
+      background: #ffe7ef;
+      outline: 3px solid var(--main);
+      color: var(--main-dark);
+    }
+
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .card {
+      background: rgba(255,255,255,0.92);
+      border: 2px solid #fff;
+      border-radius: 28px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.07);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    h2 { margin: 0; font-size: 22px; }
+    .small-note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+    .control-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      color: white;
+      background: var(--main);
+      box-shadow: 0 5px 0 var(--main-dark);
+      cursor: pointer;
+    }
+
+    .control-btn.secondary { background: var(--blue); box-shadow: 0 5px 0 #54a5df; }
+    .control-btn.green { background: var(--green); box-shadow: 0 5px 0 #6ebf82; }
+    .control-btn.yellow { color: #6b4b00; background: var(--yellow); box-shadow: 0 5px 0 #d9aa38; }
+    .control-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+    .control-btn:disabled { opacity: .5; cursor: wait; transform: none; }
+
+    .svg-wrap,
+    .practice-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 24px;
+      background: #fffdf9;
+      border: 2px dashed var(--line);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    svg { width: 100%; height: 100%; display: block; }
+
+    .grid-line { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+
+    .stroke-guide {
+      fill: none;
+      stroke: var(--guide);
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: .72;
+    }
+
+    .stroke-active {
+      fill: none;
+      stroke: var(--stroke);
+      stroke-width: 4.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 3px 2px rgba(255, 53, 94, .18));
+    }
+
+    .stroke-number-bg { fill: var(--stroke); opacity: .95; }
+
+    .stroke-number {
+      font-size: 6.8px;
+      font-weight: 900;
+      fill: white;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .practice-canvas,
+    .trace-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .trace-layer { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+    .practice-area-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .practice-label { font-size: 15px; font-weight: 800; margin: 0 0 8px; color: var(--main-dark); }
+    .status { min-height: 26px; margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--main-dark); }
+    .footer-note { margin-top: 16px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center; }
+
+    @media (max-width: 850px) {
+      body { padding: 12px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .main-grid { grid-template-columns: 1fr; }
+      .practice-area-grid { grid-template-columns: 1fr; }
+      .kanji-picker { grid-template-columns: repeat(5, 1fr); }
+      .kanji-btn { min-height: 62px; font-size: 31px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>書き順れんしゅう</h1>
+        <p class="subtitle">見て、なぞって、となりに書く練習をします。</p>
+      </div>
+      <div class="badge">KanjiVG対応 試作版</div>
+    </header>
+
+    <section class="kanji-picker" id="kanjiPicker" aria-label="漢字を選ぶ"></section>
+
+    <main class="main-grid">
+      <section class="card">
+        <div class="card-title">
+          <h2>① 書き順を見る</h2>
+          <span class="small-note" id="strokeCount"></span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="demoSvg" viewBox="0 0 109 109" role="img" aria-label="書き順表示"></svg>
+        </div>
+        <div class="controls">
+          <button class="control-btn" id="playBtn">▶ さいせい</button>
+          <button class="control-btn secondary" id="stepBtn">1画ずつ</button>
+          <button class="control-btn green" id="resetDemoBtn">もどす</button>
+        </div>
+        <div class="status" id="status">漢字をえらんでね。</div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <h2>② なぞって書く</h2>
+          <span class="small-note">判定はまだありません</span>
+        </div>
+        <div class="practice-area-grid">
+          <div>
+            <p class="practice-label">お手本をなぞる</p>
+            <div class="practice-wrap" id="traceWrap">
+              <svg class="trace-layer" id="traceGuide" viewBox="0 0 109 109"></svg>
+              <canvas class="trace-canvas" id="traceCanvas"></canvas>
+            </div>
+          </div>
+          <div>
+            <p class="practice-label">となりに書く</p>
+            <div class="practice-wrap" id="freeWrap">
+              <svg class="trace-layer" id="freeGuide" viewBox="0 0 109 109"></svg>
+              <canvas class="practice-canvas" id="freeCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="control-btn green" id="clearPracticeBtn">けす</button>
+        </div>
+      </section>
+    </main>
+
+    <p class="footer-note">
+      書き順データ：KanjiVGを読み込んでいます。家庭内試作用です。公開する場合は、KanjiVGのライセンス表記を画面内に明記してください。
+    </p>
+  </div>
+
+  <script>
+    const KANJI_LIST = ["一", "二", "三", "山", "川"];
+    const KANJI_DATA = {};
+    const KANJIVG_BASE_URL = "https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/";
+
+    const picker = document.getElementById("kanjiPicker");
+    const demoSvg = document.getElementById("demoSvg");
+    const traceGuide = document.getElementById("traceGuide");
+    const freeGuide = document.getElementById("freeGuide");
+    const statusEl = document.getElementById("status");
+    const strokeCountEl = document.getElementById("strokeCount");
+    const playBtn = document.getElementById("playBtn");
+    const stepBtn = document.getElementById("stepBtn");
+    const resetDemoBtn = document.getElementById("resetDemoBtn");
+    const clearPracticeBtn = document.getElementById("clearPracticeBtn");
+    const traceCanvas = document.getElementById("traceCanvas");
+    const freeCanvas = document.getElementById("freeCanvas");
+
+    let current = "一";
+    let currentStep = 0;
+    let isLoading = false;
+    let playTimer = null;
+
+    function kanjiToFileName(kanji) {
+      return kanji.codePointAt(0).toString(16).padStart(5, "0") + ".svg";
+    }
+
+    async function loadKanjiData(kanji) {
+      if (KANJI_DATA[kanji]) return KANJI_DATA[kanji];
+      isLoading = true;
+      setButtonsDisabled(true);
+      statusEl.textContent = `「${kanji}」のデータを読み込み中です。`;
+
+      try {
+        const url = KANJIVG_BASE_URL + kanjiToFileName(kanji);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("KanjiVG data not found");
+
+        const text = await res.text();
+        const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+        const paths = Array.from(doc.querySelectorAll("path"))
+          .map(path => path.getAttribute("d"))
+          .filter(Boolean);
+
+        if (!paths.length) throw new Error("No stroke paths");
+
+        const strokes = paths.map((d, index) => ({
+          d,
+          n: getNumberPositionFromPath(d, index)
+        }));
+
+        KANJI_DATA[kanji] = strokes;
+        return strokes;
+      } catch (error) {
+        console.error(error);
+        statusEl.textContent = `「${kanji}」の読み込みに失敗しました。インターネット接続を確認してください。`;
+        return [];
+      } finally {
+        isLoading = false;
+        setButtonsDisabled(false);
+      }
+    }
+
+    function getNumberPositionFromPath(d, index) {
+      const nums = Array.from(d.matchAll(/-?[0-9]+(?:[.][0-9]+)?/g), m => Number(m[0]));
+      if (nums.length >= 2) {
+        const x = Math.max(9, Math.min(100, nums[0]));
+        const y = Math.max(9, Math.min(100, nums[1]));
+        return [x, y];
+      }
+      return [14 + index * 8, 16];
+    }
+
+    function setButtonsDisabled(disabled) {
+      [playBtn, stepBtn, resetDemoBtn].forEach(btn => btn.disabled = disabled);
+    }
+
+    function gridSvg() {
+      return `
+        <line class="grid-line" x1="54.5" y1="8" x2="54.5" y2="101"></line>
+        <line class="grid-line" x1="8" y1="54.5" x2="101" y2="54.5"></line>
+        <line class="grid-line" x1="15" y1="15" x2="94" y2="94"></line>
+        <line class="grid-line" x1="94" y1="15" x2="15" y2="94"></line>
+      `;
+    }
+
+    function renderPicker() {
+      picker.innerHTML = "";
+      KANJI_LIST.forEach(k => {
+        const btn = document.createElement("button");
+        btn.className = "kanji-btn" + (k === current ? " active" : "");
+        btn.textContent = k;
+        btn.addEventListener("click", async () => {
+          current = k;
+          currentStep = 0;
+          stopPlaying();
+          renderPicker();
+          clearCanvas(traceCanvas);
+          clearCanvas(freeCanvas);
+          await loadKanjiData(current);
+          renderAll();
+        });
+        picker.appendChild(btn);
+      });
+    }
+
+    function renderDemo() {
+      const strokes = KANJI_DATA[current] || [];
+      let html = gridSvg();
+
+      strokes.forEach(s => {
+        html += `<path class="stroke-guide" d="${s.d}"></path>`;
+      });
+
+      strokes.slice(0, currentStep).forEach((s, i) => {
+        html += `<path class="stroke-active animated-stroke" d="${s.d}"></path>`;
+        html += numberSvg(s.n[0], s.n[1], i + 1);
+      });
+
+      demoSvg.innerHTML = html;
+      animateLatestStroke();
+      strokeCountEl.textContent = strokes.length ? `${strokes.length}画` : "読み込み中";
+      statusEl.textContent = strokes.length
+        ? (currentStep === 0 ? `「${current}」の書き順を見よう。` : `${currentStep}画目まで表示中。`)
+        : `「${current}」のデータを読み込み中です。`;
+    }
+
+    function numberSvg(x, y, number) {
+      return `
+        <circle class="stroke-number-bg" cx="${x}" cy="${y}" r="5.5"></circle>
+        <text class="stroke-number" x="${x}" y="${y + 0.3}">${number}</text>
+      `;
+    }
+
+    function animateLatestStroke() {
+      const paths = demoSvg.querySelectorAll(".animated-stroke");
+      const path = paths[paths.length - 1];
+      if (!path) return;
+      const len = path.getTotalLength();
+      path.style.strokeDasharray = len;
+      path.style.strokeDashoffset = len;
+      path.getBoundingClientRect();
+      path.style.transition = "stroke-dashoffset 700ms ease";
+      path.style.strokeDashoffset = "0";
+    }
+
+    function renderPracticeGuides() {
+      const strokes = KANJI_DATA[current] || [];
+      let traceHtml = gridSvg();
+      strokes.forEach((s, i) => {
+        traceHtml += `<path class="stroke-guide" d="${s.d}"></path>`;
+        traceHtml += numberSvg(s.n[0], s.n[1], i + 1);
+      });
+      traceGuide.innerHTML = traceHtml;
+      freeGuide.innerHTML = gridSvg();
+    }
+
+    function renderAll() {
+      renderPicker();
+      renderDemo();
+      renderPracticeGuides();
+    }
+
+    async function nextStep() {
+      if (isLoading) return;
+      await loadKanjiData(current);
+      const max = (KANJI_DATA[current] || []).length;
+      currentStep = currentStep >= max ? 0 : currentStep + 1;
+      renderDemo();
+    }
+
+    async function play() {
+      if (isLoading) return;
+      stopPlaying();
+      await loadKanjiData(current);
+      const max = (KANJI_DATA[current] || []).length;
+      if (!max) return;
+
+      currentStep = 0;
+      renderDemo();
+      playTimer = setInterval(() => {
+        if (currentStep >= max) {
+          stopPlaying();
+          statusEl.textContent = `できあがり。次はなぞってみよう。`;
+          return;
+        }
+        currentStep += 1;
+        renderDemo();
+      }, 950);
+    }
+
+    function stopPlaying() {
+      if (playTimer) clearInterval(playTimer);
+      playTimer = null;
+    }
+
+    playBtn.addEventListener("click", play);
+    stepBtn.addEventListener("click", nextStep);
+    resetDemoBtn.addEventListener("click", () => {
+      stopPlaying();
+      currentStep = 0;
+      renderDemo();
+    });
+    clearPracticeBtn.addEventListener("click", () => {
+      clearCanvas(traceCanvas);
+      clearCanvas(freeCanvas);
+    });
+
+    function setupCanvas(canvas) {
+      const ctx = canvas.getContext("2d");
+      let drawing = false;
+      let last = null;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const old = document.createElement("canvas");
+        old.width = canvas.width;
+        old.height = canvas.height;
+        old.getContext("2d").drawImage(canvas, 0, 0);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (old.width && old.height) {
+          ctx.drawImage(old, 0, 0, rect.width, rect.height);
+        }
+      }
+
+      function pos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const point = e.touches ? e.touches[0] : e;
+        return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+      }
+
+      function start(e) {
+        e.preventDefault();
+        drawing = true;
+        last = pos(e);
+      }
+
+      function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = pos(e);
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--practice").trim();
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+      }
+
+      function end() {
+        drawing = false;
+        last = null;
+      }
+
+      canvas.addEventListener("pointerdown", start);
+      canvas.addEventListener("pointermove", move);
+      canvas.addEventListener("pointerup", end);
+      canvas.addEventListener("pointerleave", end);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      canvas.addEventListener("touchend", end);
+
+      window.addEventListener("resize", resize);
+      setTimeout(resize, 50);
+      return resize;
+    }
+
+    function clearCanvas(canvas) {
+      const ctx = canvas.getContext("2d");
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+    }
+
+    async function init() {
+      setupCanvas(traceCanvas);
+      setupCanvas(freeCanvas);
+      renderPicker();
+      renderDemo();
+      await loadKanjiData(current);
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
